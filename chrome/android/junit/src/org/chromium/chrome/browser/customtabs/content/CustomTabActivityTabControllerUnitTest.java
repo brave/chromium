@@ -850,7 +850,22 @@ public class CustomTabActivityTabControllerUnitTest {
                 inOrder(env.tabModelOrchestrator, env.tabPersistencePolicy, env.tabFactory);
         inOrder.verify(env.tabModelOrchestrator).saveState();
         inOrder.verify(env.tabPersistencePolicy).retireMetadataStateFileAsync();
+        inOrder.verify(env.tabModelOrchestrator).destroyTabPersistentStore();
         inOrder.verify(env.tabFactory).releaseAppTabModelOrchestrator();
+    }
+
+    @Test
+    public void retainTabsOnFinish_calledTwice_isIdempotent() {
+        Tab realTab = env.prepareTab();
+        setUpRegularTabModelForRetain(new ArrayList<>(List.of(realTab)));
+
+        mTabController.retainTabsOnFinish();
+        mTabController.retainTabsOnFinish();
+
+        verify(env.tabModelOrchestrator, times(1)).saveState();
+        verify(env.tabPersistencePolicy, times(1)).retireMetadataStateFileAsync();
+        verify(env.tabModelOrchestrator, times(1)).destroyTabPersistentStore();
+        verify(env.tabFactory, times(1)).releaseAppTabModelOrchestrator();
     }
 
     @Test
@@ -862,6 +877,7 @@ public class CustomTabActivityTabControllerUnitTest {
         verify(env.tabFactory).releaseAppTabModelOrchestrator();
         verify(env.tabModelOrchestrator, never()).saveState();
         verify(env.tabModelOrchestrator, never()).clearCurrentWindow();
+        verify(env.tabModelOrchestrator, never()).destroyTabPersistentStore();
         verify(env.tabPersistencePolicy, never()).retireMetadataStateFileAsync();
         verify(env.tabPersistencePolicy, never()).deleteMetadataStateFileAsync();
     }
@@ -873,8 +889,10 @@ public class CustomTabActivityTabControllerUnitTest {
 
         mTabController.retainTabsOnFinish();
 
-        InOrder inOrder = inOrder(env.tabPersistencePolicy, env.tabFactory);
+        InOrder inOrder =
+                inOrder(env.tabModelOrchestrator, env.tabPersistencePolicy, env.tabFactory);
         inOrder.verify(env.tabPersistencePolicy).retireMetadataStateFileAsync();
+        inOrder.verify(env.tabModelOrchestrator).destroyTabPersistentStore();
         inOrder.verify(env.tabFactory).releaseAppTabModelOrchestrator();
         verify(env.tabModelOrchestrator, never()).saveState();
         verify(env.tabModelOrchestrator, never()).clearCurrentWindow();
@@ -903,6 +921,7 @@ public class CustomTabActivityTabControllerUnitTest {
                 inOrder(env.tabModelOrchestrator, env.tabPersistencePolicy, env.tabFactory);
         inOrder.verify(env.tabModelOrchestrator).clearCurrentWindow();
         inOrder.verify(env.tabPersistencePolicy).deleteMetadataStateFileAsync();
+        inOrder.verify(env.tabModelOrchestrator).destroyTabPersistentStore();
         inOrder.verify(env.tabFactory).releaseAppTabModelOrchestrator();
         verify(env.tabModelOrchestrator, never()).saveState();
         verify(env.tabPersistencePolicy, never()).retireMetadataStateFileAsync();
@@ -931,6 +950,7 @@ public class CustomTabActivityTabControllerUnitTest {
                 inOrder(env.tabModelOrchestrator, env.tabPersistencePolicy, env.tabFactory);
         inOrder.verify(env.tabModelOrchestrator).saveState();
         inOrder.verify(env.tabPersistencePolicy).retireMetadataStateFileAsync();
+        inOrder.verify(env.tabModelOrchestrator).destroyTabPersistentStore();
         inOrder.verify(env.tabFactory).releaseAppTabModelOrchestrator();
         verify(env.tabModelOrchestrator, never()).clearCurrentWindow();
         verify(env.tabPersistencePolicy, never()).deleteMetadataStateFileAsync();
@@ -947,6 +967,7 @@ public class CustomTabActivityTabControllerUnitTest {
         verify(tabRemover, never()).closeTabs(any(), anyBoolean());
         verify(env.tabModelOrchestrator).saveState();
         verify(env.tabPersistencePolicy).retireMetadataStateFileAsync();
+        verify(env.tabModelOrchestrator).destroyTabPersistentStore();
         verify(env.tabFactory).releaseAppTabModelOrchestrator();
         verify(env.tabPersistencePolicy, never()).deleteMetadataStateFileAsync();
     }
