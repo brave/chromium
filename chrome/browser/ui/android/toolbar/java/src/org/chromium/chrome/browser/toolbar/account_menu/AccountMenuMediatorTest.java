@@ -117,9 +117,12 @@ import org.chromium.components.trusted_vault.TrustedVaultClient;
 import org.chromium.google_apis.gaia.DeviceManagementErrorDetails;
 import org.chromium.google_apis.gaia.GoogleServiceAuthError;
 import org.chromium.ui.base.WindowAndroid;
+import org.chromium.ui.modaldialog.ModalDialogManager.ModalDialogType;
+import org.chromium.ui.modaldialog.ModalDialogProperties;
 import org.chromium.ui.modelutil.MVCListAdapter.ListItem;
 import org.chromium.ui.modelutil.MVCListAdapter.ModelList;
 import org.chromium.ui.modelutil.PropertyModel;
+import org.chromium.ui.test.util.modaldialog.FakeModalDialogManager;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -194,6 +197,7 @@ public class AccountMenuMediatorTest {
     @Before
     public void setUp() {
         mActivity = Robolectric.buildActivity(Activity.class).get();
+        mActivity.setTheme(R.style.Theme_BrowserUI_DayNight);
         ManagedBrowserUtilsJni.setInstanceForTesting(mManagedBrowserUtilsNatives);
         mContext = spy(ApplicationProvider.getApplicationContext());
         SettingsNavigationFactory.setInstanceForTesting(mSettingsNavigation);
@@ -1294,6 +1298,36 @@ public class AccountMenuMediatorTest {
 
         verify(mDismissCallback).run();
         verify(mFakeAccountManagerFacade, never()).updateCredentials(any(), any(), any());
+    }
+
+    @Test
+    @EnableFeatures(SigninFeatures.SIGNIN_BUTTON_PROFILE_MENU_ERROR_CARD)
+    public void testErrorCardClicked_needsPassphrase_showsPassphraseDialog() {
+        mAccountManagerTestRule.addAccount(TestAccounts.ACCOUNT1);
+        mAccountManagerTestRule.getIdentityManager().setPrimaryAccount(TestAccounts.ACCOUNT1);
+        doReturn(UserActionableError.NEEDS_PASSPHRASE).when(mSyncService).getUserActionableError();
+        doReturn(TestAccounts.ACCOUNT1).when(mSyncService).getAccountInfo();
+        doReturn(true).when(mSyncService).isEngineInitialized();
+        doReturn(true).when(mSyncService).isPassphraseRequiredForPreferredDataTypes();
+        doReturn(new WeakReference<>(mActivity)).when(mWindowAndroid).getActivity();
+        FakeModalDialogManager modalDialogManager = new FakeModalDialogManager(ModalDialogType.APP);
+        doReturn(modalDialogManager).when(mWindowAndroid).getModalDialogManager();
+
+        mMediator.syncStateChanged();
+
+        ListItem errorCardItem = mModelList.get(1);
+        assertEquals(ItemType.ERROR_CARD, errorCardItem.type);
+        Runnable clickAction = errorCardItem.model.get(ErrorCardProperties.BUTTON_CLICK_ACTION);
+        assertNotNull(clickAction);
+
+        clickAction.run();
+
+        verify(mDismissCallback).run();
+        PropertyModel dialogModel = modalDialogManager.getShownDialogModel();
+        assertNotNull(dialogModel);
+        assertEquals(
+                mActivity.getString(R.string.sync_enter_passphrase_title),
+                dialogModel.get(ModalDialogProperties.TITLE));
     }
 
     private PropertyModel getIdentityCardModel() {

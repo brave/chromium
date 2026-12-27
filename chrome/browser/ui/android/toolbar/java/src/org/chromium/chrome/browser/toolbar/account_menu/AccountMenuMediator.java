@@ -45,6 +45,7 @@ import org.chromium.chrome.browser.signin.services.SigninMetricsUtils;
 import org.chromium.chrome.browser.subscription_eligibility.SubscriptionEligibilityServiceFactory;
 import org.chromium.chrome.browser.sync.SyncServiceFactory;
 import org.chromium.chrome.browser.sync.SyncSettingsUtils;
+import org.chromium.chrome.browser.sync.ui.PassphraseDialog;
 import org.chromium.chrome.browser.tab.TabLaunchType;
 import org.chromium.chrome.browser.tabmodel.TabCreator;
 import org.chromium.chrome.browser.tabmodel.TabCreatorUtil;
@@ -475,7 +476,11 @@ public class AccountMenuMediator
                         .updateCredentials(primaryAccountInfo.getId(), activity, null);
                 return;
             case UserActionableError.NEEDS_PASSPHRASE:
-                // TODO(crbug.com/555648510): Create passphrase modal dialog and use here.
+                PassphraseDialog.show(
+                        activity,
+                        mSyncService,
+                        assertNonNull(mWindowAndroid.getModalDialogManager()),
+                        mCustomTabLauncher);
                 return;
             case UserActionableError.NEEDS_CLIENT_UPGRADE:
                 // Opens the client in play store for update.

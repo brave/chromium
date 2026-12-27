@@ -179,6 +179,7 @@ if (_is_default_toolchain) {
       "//chrome/browser/settings:java_resources",
       "//chrome/browser/signin/services/android:java_resources",
       "//chrome/browser/single_tab/android:java_resources",
+      "//chrome/browser/sync/android:java_resources",
       "//chrome/browser/tab:java_resources",
       "//chrome/browser/tab_ui/android:java_resources",
       "//chrome/browser/tips/android:java_resources",
